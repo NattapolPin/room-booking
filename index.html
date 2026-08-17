@@ -1,0 +1,612 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>ระบบจองห้องประชุม | โรงเรียน</title>
+<style>
+@import url('https://fonts.googleapis.com/css2?family=Kanit:wght@400;500;600;700&family=Noto+Sans+Thai:wght@400;500;600;700&display=swap');
+
+:root{
+  --white:#ffffff;
+  --mist:#F4FAF6;
+  --panel:#EFF8F2;
+  --line:#DCEEE3;
+  --forest:#1B4332;
+  --forest-2:#2D6A4F;
+  --text:#22332B;
+  --text-soft:#5B7267;
+  --focus:#2D6A4F;
+
+  --room-911:#95D5B2;
+  --room-9092:#74C69D;
+  --room-1209:#52B788;
+  --room-9071:#2D6A4F;
+  --room-1110:#1B4332;
+}
+
+*{box-sizing:border-box;}
+html,body{margin:0;padding:0;}
+body{
+  font-family:'Noto Sans Thai','Kanit',sans-serif;
+  background:var(--white);
+  color:var(--text);
+  -webkit-font-smoothing:antialiased;
+}
+h1,h2,h3,.brand,.btn,.day-num,.month-label{font-family:'Kanit','Noto Sans Thai',sans-serif;}
+
+button{font-family:inherit;cursor:pointer;}
+:focus-visible{outline:2.5px solid var(--focus);outline-offset:2px;}
+
+/* ---------- top bar ---------- */
+.topbar{
+  display:flex;align-items:center;justify-content:space-between;
+  padding:18px 32px;
+  border-bottom:1px solid var(--line);
+  background:var(--white);
+  position:sticky;top:0;z-index:20;
+}
+.brand{display:flex;align-items:center;gap:12px;}
+.brand-mark{
+  width:40px;height:40px;border-radius:11px;
+  background:linear-gradient(155deg,var(--forest-2),var(--forest));
+  display:flex;align-items:center;justify-content:center;flex-shrink:0;
+}
+.brand-mark svg{width:22px;height:22px;}
+.brand-text h1{margin:0;font-size:18px;font-weight:600;color:var(--forest);letter-spacing:.2px;}
+.brand-text p{margin:1px 0 0;font-size:12.5px;color:var(--text-soft);}
+.year-pill{
+  background:var(--panel);border:1px solid var(--line);color:var(--forest-2);
+  font-size:13px;font-weight:600;padding:7px 16px;border-radius:100px;
+}
+
+/* ---------- layout ---------- */
+.layout{
+  display:grid;grid-template-columns:1fr 360px;gap:28px;
+  max-width:1280px;margin:0 auto;padding:28px 32px 60px;
+  align-items:start;
+}
+@media (max-width:980px){
+  .layout{grid-template-columns:1fr;padding:20px;}
+}
+
+.panel{
+  background:var(--white);
+  border:1px solid var(--line);
+  border-radius:18px;
+  padding:22px;
+}
+
+/* ---------- calendar header ---------- */
+.cal-nav{display:flex;align-items:center;justify-content:space-between;margin-bottom:16px;gap:12px;flex-wrap:wrap;}
+.cal-nav-controls{display:flex;align-items:center;gap:10px;}
+.nav-btn{
+  width:34px;height:34px;border-radius:9px;border:1px solid var(--line);
+  background:var(--mist);color:var(--forest);display:flex;align-items:center;justify-content:center;
+  transition:background .15s;
+}
+.nav-btn:hover{background:var(--panel);}
+.month-label{font-size:19px;font-weight:600;color:var(--forest);min-width:190px;text-align:center;}
+.today-btn{
+  border:1px solid var(--line);background:var(--white);color:var(--forest-2);
+  font-size:12.5px;font-weight:600;padding:8px 14px;border-radius:9px;
+}
+.today-btn:hover{background:var(--panel);}
+
+.month-select{
+  border:1px solid var(--line);background:var(--mist);color:var(--forest);
+  font-size:13px;font-weight:600;padding:8px 10px;border-radius:9px;
+  font-family:inherit;
+}
+
+/* ---------- legend ---------- */
+.legend{
+  display:flex;flex-wrap:wrap;gap:8px;
+  padding:14px;margin-bottom:18px;
+  background:var(--mist);border-radius:12px;border:1px solid var(--line);
+}
+.legend-item{display:flex;align-items:center;gap:7px;font-size:12.5px;color:var(--text);padding:4px 10px 4px 6px;background:var(--white);border-radius:100px;border:1px solid var(--line);}
+.dot{width:10px;height:10px;border-radius:3px;flex-shrink:0;}
+.legend-item b{font-weight:600;}
+.legend-item span{color:var(--text-soft);}
+
+/* ---------- calendar grid ---------- */
+.weekdays{display:grid;grid-template-columns:repeat(7,1fr);gap:6px;margin-bottom:6px;}
+.weekdays div{text-align:center;font-size:12px;font-weight:600;color:var(--text-soft);padding:4px 0;}
+.grid{display:grid;grid-template-columns:repeat(7,1fr);gap:6px;}
+.cell{
+  min-height:98px;border-radius:11px;border:1px solid var(--line);
+  padding:7px 6px;background:var(--white);
+  display:flex;flex-direction:column;gap:5px;
+  cursor:pointer;transition:border-color .15s, background .15s;
+  position:relative;
+}
+.cell:hover{border-color:var(--forest-2);}
+.cell.empty{background:transparent;border-color:transparent;cursor:default;}
+.cell.selected{background:var(--mist);border-color:var(--forest-2);box-shadow:0 0 0 1.5px var(--forest-2) inset;}
+.cell.today .day-num{
+  background:var(--forest-2);color:#fff;border-radius:7px;padding:1px 7px;
+}
+.day-num{font-size:12.5px;font-weight:600;color:var(--text);align-self:flex-start;}
+.chips{display:flex;flex-direction:column;gap:3px;overflow:hidden;}
+.chip{
+  font-size:10.5px;line-height:1.3;color:#fff;border-radius:5px;
+  padding:2px 6px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-weight:500;
+}
+.chip.light{color:var(--forest);}
+.chip-more{font-size:10px;color:var(--text-soft);padding-left:6px;font-weight:600;}
+
+/* ---------- form panel ---------- */
+.form-panel h2{margin:0 0 3px;font-size:17px;color:var(--forest);font-weight:600;}
+.form-sub{font-size:12.5px;color:var(--text-soft);margin:0 0 18px;}
+.selected-date-tag{
+  display:inline-flex;align-items:center;gap:6px;
+  background:var(--panel);border:1px solid var(--line);color:var(--forest-2);
+  font-size:12.5px;font-weight:600;padding:6px 12px;border-radius:100px;margin-bottom:18px;
+}
+.field{margin-bottom:14px;}
+.field label{display:block;font-size:12.5px;font-weight:600;color:var(--text);margin-bottom:6px;}
+.field .hint{font-weight:400;color:var(--text-soft);}
+.field input,.field select{
+  width:100%;padding:10px 12px;border:1px solid var(--line);border-radius:9px;
+  font-size:13.5px;font-family:inherit;background:var(--mist);color:var(--text);
+}
+.field input:focus,.field select:focus{background:var(--white);border-color:var(--forest-2);}
+.row2{display:grid;grid-template-columns:1fr 1fr;gap:10px;}
+.room-caps{font-size:11.5px;color:var(--text-soft);margin-top:5px;}
+.err{font-size:11.5px;color:#B3261E;margin-top:5px;display:none;}
+.err.show{display:block;}
+
+.submit-btn{
+  width:100%;padding:12px;border:none;border-radius:10px;
+  background:var(--forest-2);color:#fff;font-size:14px;font-weight:600;
+  display:flex;align-items:center;justify-content:center;gap:8px;
+  transition:background .15s;
+}
+.submit-btn:hover{background:var(--forest);}
+
+.day-list{margin-top:22px;border-top:1px solid var(--line);padding-top:16px;}
+.day-list h3{font-size:13px;color:var(--forest);margin:0 0 10px;font-weight:600;}
+.booking-row{
+  display:flex;align-items:flex-start;gap:10px;
+  padding:10px 11px;border:1px solid var(--line);border-radius:10px;margin-bottom:8px;background:var(--mist);
+}
+.booking-row .bar{width:4px;align-self:stretch;border-radius:3px;flex-shrink:0;}
+.booking-row .info{flex:1;min-width:0;}
+.booking-row .info .r{font-size:12.5px;font-weight:600;color:var(--text);}
+.booking-row .info .t{font-size:11.5px;color:var(--text-soft);margin-top:2px;}
+.booking-row .info .n{font-size:11.5px;color:var(--text-soft);margin-top:2px;}
+.del-btn{
+  border:none;background:transparent;color:var(--text-soft);font-size:15px;line-height:1;padding:2px 4px;border-radius:6px;
+}
+.del-btn:hover{background:var(--panel);color:#B3261E;}
+.empty-note{font-size:12.5px;color:var(--text-soft);padding:8px 0;}
+
+/* ---------- toast ---------- */
+.toast{
+  position:fixed;bottom:24px;left:50%;transform:translateX(-50%) translateY(20px);
+  background:var(--forest);color:#fff;padding:12px 20px;border-radius:10px;font-size:13.5px;font-weight:500;
+  display:flex;align-items:center;gap:8px;
+  opacity:0;pointer-events:none;transition:opacity .25s, transform .25s;z-index:100;
+  box-shadow:0 8px 24px rgba(27,67,50,.25);
+}
+.toast.show{opacity:1;transform:translateX(-50%) translateY(0);}
+</style>
+</head>
+<body>
+
+<div class="topbar">
+  <div class="brand">
+    <div class="brand-mark">
+      <svg viewBox="0 0 24 24" fill="none"><path d="M12 3C7 3 4 7 4 11c0 5 3.5 8 8 10 4.5-2 8-5 8-10 0-4-3-8-8-8z" fill="#ffffff" opacity="0.95"/><path d="M12 6v13" stroke="#1B4332" stroke-width="1.3" stroke-linecap="round"/><path d="M12 9c-1.6-1.6-3.3-1.4-4.4-.3M12 12.5c1.8-1.7 3.6-1.4 4.7-.2M12 16c-1.5-1.4-3-1.2-4-.2" stroke="#1B4332" stroke-width="1.1" stroke-linecap="round"/></svg>
+    </div>
+    <div class="brand-text">
+      <h1>ระบบจองห้องประชุม</h1>
+      <p>โรงเรียน · Meeting Room Booking</p>
+    </div>
+  </div>
+  <div style="display:flex;align-items:center;gap:10px;">
+    <span style="display:flex;align-items:center;gap:6px;font-size:12px;font-weight:600;color:var(--forest-2);">
+      <span style="width:8px;height:8px;border-radius:50%;background:#52B788;display:inline-block;"></span>
+      เชื่อมต่อ Google Sheet
+    </span>
+    <div class="year-pill">ปีการศึกษา 2569 (2026)</div>
+  </div>
+</div>
+
+<div class="layout">
+
+  <section class="panel calendar-panel">
+    <div class="cal-nav">
+      <div class="cal-nav-controls">
+        <button class="nav-btn" id="prevBtn" aria-label="เดือนก่อนหน้า">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none"><path d="M15 18l-6-6 6-6" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+        </button>
+        <span class="month-label" id="monthLabel"></span>
+        <button class="nav-btn" id="nextBtn" aria-label="เดือนถัดไป">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none"><path d="M9 18l6-6-6-6" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+        </button>
+      </div>
+      <div style="display:flex;gap:8px;align-items:center;">
+        <select class="month-select" id="monthJump"></select>
+        <button class="today-btn" id="todayBtn">วันนี้</button>
+      </div>
+    </div>
+
+    <div class="legend" id="legend"></div>
+
+    <div class="weekdays">
+      <div>อา</div><div>จ</div><div>อ</div><div>พ</div><div>พฤ</div><div>ศ</div><div>ส</div>
+    </div>
+    <div class="grid" id="calendarGrid"></div>
+  </section>
+
+  <aside class="panel form-panel">
+    <h2>จองห้องประชุม</h2>
+    <p class="form-sub">เลือกวันที่จากปฏิทิน แล้วกรอกรายละเอียดการจอง</p>
+    <div class="selected-date-tag" id="selectedDateTag">ยังไม่ได้เลือกวันที่</div>
+
+    <form id="bookingForm">
+      <div class="field">
+        <label for="roomSelect">ห้องประชุม</label>
+        <select id="roomSelect" required></select>
+        <div class="room-caps" id="roomCapNote"></div>
+      </div>
+
+      <div class="field row2">
+        <div>
+          <label for="startTime">เวลาเริ่ม</label>
+          <select id="startTime" required></select>
+        </div>
+        <div>
+          <label for="endTime">เวลาสิ้นสุด</label>
+          <select id="endTime" required></select>
+        </div>
+      </div>
+      <div class="err" id="timeErr">เวลาสิ้นสุดต้องอยู่หลังเวลาเริ่ม และห้องนี้ถูกจองในช่วงเวลาดังกล่าวแล้ว</div>
+
+      <div class="field">
+        <label for="bookerName">ชื่อผู้จอง</label>
+        <input type="text" id="bookerName" placeholder="เช่น ครูสมชาย ใจดี" required>
+      </div>
+
+      <div class="field">
+        <label for="bookerPhone">เบอร์โทรศัพท์</label>
+        <input type="tel" id="bookerPhone" placeholder="08X-XXX-XXXX" required>
+        <div class="err" id="phoneErr">กรุณากรอกเบอร์โทรศัพท์ให้ถูกต้อง (10 หลัก)</div>
+      </div>
+
+      <div class="field">
+        <label for="purpose">วัตถุประสงค์ <span class="hint">(ไม่บังคับ)</span></label>
+        <input type="text" id="purpose" placeholder="เช่น ประชุมฝ่ายวิชาการ">
+      </div>
+
+      <button type="submit" class="submit-btn">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none"><path d="M5 12l5 5L20 7" stroke="#fff" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+        ยืนยันการจอง
+      </button>
+    </form>
+
+    <div class="day-list">
+      <h3 id="dayListTitle">รายการจองของวันนี้</h3>
+      <div id="dayListItems"></div>
+    </div>
+  </aside>
+
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+/* ---------- online API config ---------- */
+// วาง URL ที่ได้จากการ Deploy Apps Script (ลงท้ายด้วย /exec) แทนที่ข้อความด้านล่างนี้
+const API_URL = "https://script.google.com/macros/s/AKfycbwwkL6QsE88W9lGr0OSVsnf50h7-jb_wVUu1-mVjbun3_Mr115vc6LCbji3kfsI4mwi/exec";
+
+/* ---------- data ---------- */
+const ROOMS = [
+  { id:"911",   name:"ห้อง 911 (ห้องประชุม 3)",    cap:12, color:"var(--room-911)",  light:true  },
+  { id:"9092",  name:"ห้อง 909/2 (ห้องประชุม 2)",   cap:12, color:"var(--room-9092)", light:true  },
+  { id:"1209",  name:"ห้อง 1209",                   cap:20, color:"var(--room-1209)", light:false },
+  { id:"9071",  name:"ห้อง 907/1 (ห้องประชุม 1)",   cap:40, color:"var(--room-9071)", light:false },
+  { id:"1110",  name:"ห้อง 1110",                   cap:50, color:"var(--room-1110)", light:false },
+];
+const roomById = id => ROOMS.find(r=>r.id===id);
+
+const THAI_MONTHS = ["มกราคม","กุมภาพันธ์","มีนาคม","เมษายน","พฤษภาคม","มิถุนายน","กรกฎาคม","สิงหาคม","กันยายน","ตุลาคม","พฤศจิกายน","ธันวาคม"];
+
+// ข้อมูลการจองทั้งหมดจะถูกดึงมาจาก Google Sheet ผ่าน API (ดูฟังก์ชัน loadBookings)
+let bookings = [];
+let isLoading = false;
+
+let viewYear = 2026;
+let viewMonth = 7; // 0-indexed => August 2026
+let selectedDate = null; // "YYYY-MM-DD"
+
+const todayISO = (()=>{
+  const d = new Date();
+  return d.getFullYear()===2026 ? d.toISOString().slice(0,10) : null;
+})();
+
+/* ---------- helpers ---------- */
+function pad(n){ return String(n).padStart(2,"0"); }
+function isoDate(y,m,d){ return `${y}-${pad(m+1)}-${pad(d)}`; }
+function timeToMin(t){ const [h,m]=t.split(":").map(Number); return h*60+m; }
+
+function buildTimeOptions(select, defaultVal){
+  select.innerHTML = "";
+  for(let h=7; h<=19; h++){
+    for(let m=0; m<60; m+=30){
+      if(h===19 && m>0) continue;
+      const t = `${pad(h)}:${pad(m)}`;
+      const opt = document.createElement("option");
+      opt.value = t; opt.textContent = t;
+      if(t===defaultVal) opt.selected = true;
+      select.appendChild(opt);
+    }
+  }
+}
+
+/* ---------- legend ---------- */
+function renderLegend(){
+  const el = document.getElementById("legend");
+  el.innerHTML = ROOMS.map(r=>`
+    <div class="legend-item">
+      <span class="dot" style="background:${r.color}"></span>
+      <b>${r.name.split("(")[0].trim()}</b><span>· ${r.cap} ที่นั่ง</span>
+    </div>
+  `).join("");
+}
+
+/* ---------- room select ---------- */
+function renderRoomSelect(){
+  const el = document.getElementById("roomSelect");
+  el.innerHTML = ROOMS.map(r=>`<option value="${r.id}">${r.name} — ${r.cap} ที่นั่ง</option>`).join("");
+  updateRoomCapNote();
+}
+function updateRoomCapNote(){
+  const r = roomById(document.getElementById("roomSelect").value);
+  document.getElementById("roomCapNote").textContent = r ? `ความจุห้อง: ${r.cap} คน` : "";
+}
+
+/* ---------- month select dropdown ---------- */
+function renderMonthJump(){
+  const el = document.getElementById("monthJump");
+  el.innerHTML = THAI_MONTHS.map((m,i)=>`<option value="${i}">${m} 2569</option>`).join("");
+  el.value = viewMonth;
+}
+
+/* ---------- calendar ---------- */
+function renderCalendar(){
+  document.getElementById("monthLabel").textContent = `${THAI_MONTHS[viewMonth]} 2569`;
+  document.getElementById("monthJump").value = viewMonth;
+
+  const grid = document.getElementById("calendarGrid");
+  grid.innerHTML = "";
+
+  const firstDay = new Date(viewYear, viewMonth, 1).getDay(); // 0=Sun
+  const daysInMonth = new Date(viewYear, viewMonth+1, 0).getDate();
+
+  for(let i=0; i<firstDay; i++){
+    const empty = document.createElement("div");
+    empty.className = "cell empty";
+    grid.appendChild(empty);
+  }
+
+  for(let d=1; d<=daysInMonth; d++){
+    const iso = isoDate(viewYear, viewMonth, d);
+    const cell = document.createElement("div");
+    cell.className = "cell";
+    if(iso === todayISO) cell.classList.add("today");
+    if(iso === selectedDate) cell.classList.add("selected");
+
+    const dayBookings = bookings.filter(b=>b.date===iso).sort((a,b)=>timeToMin(a.start)-timeToMin(b.start));
+    const shown = dayBookings.slice(0,3);
+    const extra = dayBookings.length - shown.length;
+
+    cell.innerHTML = `
+      <span class="day-num">${d}</span>
+      <div class="chips">
+        ${shown.map(b=>{
+          const r = roomById(b.room);
+          return `<span class="chip ${r.light?'light':''}" style="background:${r.color}">${b.start} ${r.name.split(" ")[1]||r.name}</span>`;
+        }).join("")}
+        ${extra>0 ? `<span class="chip-more">+${extra} รายการ</span>` : ""}
+      </div>
+    `;
+    cell.addEventListener("click", ()=> selectDate(iso));
+    grid.appendChild(cell);
+  }
+}
+
+/* ---------- selected date / day list ---------- */
+function selectDate(iso){
+  selectedDate = iso;
+  const [y,m,d] = iso.split("-").map(Number);
+  const dateObj = new Date(y, m-1, d);
+  const weekday = ["อาทิตย์","จันทร์","อังคาร","พุธ","พฤหัสบดี","ศุกร์","เสาร์"][dateObj.getDay()];
+  document.getElementById("selectedDateTag").textContent = `วัน${weekday}ที่ ${d} ${THAI_MONTHS[m-1]} 2569`;
+  document.getElementById("dayListTitle").textContent = `รายการจองวันที่ ${d} ${THAI_MONTHS[m-1]}`;
+  renderCalendar();
+  renderDayList();
+}
+
+function renderDayList(){
+  const container = document.getElementById("dayListItems");
+  if(!selectedDate){
+    container.innerHTML = `<p class="empty-note">เลือกวันที่บนปฏิทินเพื่อดูรายการจอง</p>`;
+    return;
+  }
+  const list = bookings.filter(b=>b.date===selectedDate).sort((a,b)=>timeToMin(a.start)-timeToMin(b.start));
+  if(list.length===0){
+    container.innerHTML = `<p class="empty-note">ยังไม่มีการจองในวันนี้</p>`;
+    return;
+  }
+  container.innerHTML = list.map(b=>{
+    const r = roomById(b.room);
+    return `
+      <div class="booking-row">
+        <div class="bar" style="background:${r.color}"></div>
+        <div class="info">
+          <div class="r">${r.name}</div>
+          <div class="t">${b.start} – ${b.end} น. ${b.purpose ? "· "+b.purpose : ""}</div>
+          <div class="n">${b.name} · ${b.phone}</div>
+        </div>
+        <button class="del-btn" title="ลบรายการจอง" data-id="${b.id}">✕</button>
+      </div>
+    `;
+  }).join("");
+
+  container.querySelectorAll(".del-btn").forEach(btn=>{
+    btn.addEventListener("click", async ()=>{
+      const id = btn.dataset.id;
+      btn.disabled = true;
+      try{
+        const body = new URLSearchParams({ action:"delete", id });
+        const res = await fetch(API_URL, { method:"POST", body });
+        const result = await res.json();
+        if(result.success){
+          showToast("ลบรายการจองแล้ว");
+          await loadBookings();
+        }else{
+          showToast("ลบไม่สำเร็จ");
+        }
+      }catch(err){
+        showToast("เชื่อมต่อไม่สำเร็จ ลองใหม่อีกครั้ง");
+        console.error(err);
+      }
+    });
+  });
+}
+
+/* ---------- load data from Google Sheet ---------- */
+async function loadBookings(){
+  if(API_URL.includes("YOUR_DEPLOYMENT_ID")){
+    showToast("ยังไม่ได้ตั้งค่า API_URL — ดูคำแนะนำในไฟล์ apps-script-backend.gs");
+    return;
+  }
+  isLoading = true;
+  try{
+    const res = await fetch(API_URL);
+    const data = await res.json();
+    bookings = data.map(b => ({ ...b, id: String(b.id) }));
+    renderCalendar();
+    renderDayList();
+  }catch(err){
+    showToast("โหลดข้อมูลไม่สำเร็จ ลองใหม่อีกครั้ง");
+    console.error(err);
+  }finally{
+    isLoading = false;
+  }
+}
+
+/* ---------- toast ---------- */
+let toastTimer;
+function showToast(msg){
+  const t = document.getElementById("toast");
+  t.textContent = msg;
+  t.classList.add("show");
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(()=> t.classList.remove("show"), 2600);
+}
+
+/* ---------- form submit ---------- */
+document.getElementById("bookingForm").addEventListener("submit", async e=>{
+  e.preventDefault();
+  const roomEl = document.getElementById("roomSelect");
+  const startEl = document.getElementById("startTime");
+  const endEl = document.getElementById("endTime");
+  const nameEl = document.getElementById("bookerName");
+  const phoneEl = document.getElementById("bookerPhone");
+  const purposeEl = document.getElementById("purpose");
+  const timeErr = document.getElementById("timeErr");
+  const phoneErr = document.getElementById("phoneErr");
+  timeErr.classList.remove("show");
+  phoneErr.classList.remove("show");
+
+  if(!selectedDate){
+    showToast("กรุณาเลือกวันที่บนปฏิทินก่อน");
+    return;
+  }
+
+  const room = roomEl.value, start = startEl.value, end = endEl.value;
+  const phoneDigits = phoneEl.value.replace(/\D/g,"");
+
+  let hasError = false;
+  if(timeToMin(end) <= timeToMin(start)){ hasError = true; }
+  const overlap = bookings.some(b=> b.room===room && b.date===selectedDate &&
+    timeToMin(start) < timeToMin(b.end) && timeToMin(end) > timeToMin(b.start));
+  if(overlap) hasError = true;
+  if(hasError){ timeErr.classList.add("show"); }
+
+  if(phoneDigits.length < 9 || phoneDigits.length > 10){
+    phoneErr.classList.add("show");
+    hasError = true;
+  }
+
+  if(hasError) return;
+
+  const submitBtn = e.target.querySelector(".submit-btn");
+  submitBtn.disabled = true;
+
+  try{
+    const body = new URLSearchParams({
+      action: "add",
+      room, date: selectedDate, start, end,
+      name: nameEl.value.trim(),
+      phone: phoneEl.value.trim(),
+      purpose: purposeEl.value.trim(),
+    });
+    const res = await fetch(API_URL, { method: "POST", body });
+    const result = await res.json();
+
+    if(!result.success){
+      showToast(result.error || "บันทึกไม่สำเร็จ");
+      return;
+    }
+
+    showToast("จองห้องประชุมสำเร็จแล้ว ✓");
+    nameEl.value = ""; phoneEl.value = ""; purposeEl.value = "";
+    await loadBookings();
+  }catch(err){
+    showToast("เชื่อมต่อไม่สำเร็จ ลองใหม่อีกครั้ง");
+    console.error(err);
+  }finally{
+    submitBtn.disabled = false;
+  }
+});
+
+/* ---------- nav events ---------- */
+document.getElementById("prevBtn").addEventListener("click", ()=>{
+  viewMonth--; if(viewMonth<0){ viewMonth=11; }
+  renderCalendar();
+});
+document.getElementById("nextBtn").addEventListener("click", ()=>{
+  viewMonth++; if(viewMonth>11){ viewMonth=0; }
+  renderCalendar();
+});
+document.getElementById("monthJump").addEventListener("change", e=>{
+  viewMonth = Number(e.target.value);
+  renderCalendar();
+});
+document.getElementById("todayBtn").addEventListener("click", ()=>{
+  if(todayISO){ viewMonth = new Date().getMonth(); selectDate(todayISO); }
+  else { viewMonth = 7; selectDate("2026-08-18"); }
+});
+document.getElementById("roomSelect").addEventListener("change", updateRoomCapNote);
+
+/* ---------- init ---------- */
+renderLegend();
+renderRoomSelect();
+renderMonthJump();
+buildTimeOptions(document.getElementById("startTime"), "09:00");
+buildTimeOptions(document.getElementById("endTime"), "10:00");
+renderCalendar();
+selectDate(todayISO || "2026-08-18");
+loadBookings();
+
+// โหลดข้อมูลใหม่ทุก 20 วินาที เพื่อให้เห็นรายการจองของคนอื่นแบบเกือบเรียลไทม์
+setInterval(loadBookings, 20000);
+</script>
+
+</body>
+</html>
